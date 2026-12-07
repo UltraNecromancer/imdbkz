@@ -1,0 +1,1250 @@
+<!-- 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh -->
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="idx.pageTitle">aUEC bilance – SC Telemetry</title>
+<script src="/i18n.js"></script>
+<script>/* motiv: uložená volba, jinak tmavý (stránka běží vedle hry) */
+document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark";
+function toggleTheme() { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t; localStorage.setItem("theme", t);
+  window.dispatchEvent(new Event("resize")); }
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface: #ffffff;
+    --ink: #191919; --ink-2: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2;
+    --ring: rgba(11,11,11,0.10);
+    --series: #257de0; --pos: #257de0; --neg: #ec4647;
+    --good: #006c10; --bad: #dc3c3d;
+    --warn-bg: #fff4d6; --warn-ink: #6b4a00; --warn-line: #fbb315;
+    /* styl hry */
+    --m-default: #8a8a8a;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919;
+    --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747;
+    --ring: rgba(255,255,255,0.10);
+    --series: #338ced; --pos: #338ced; --neg: #eb6263;
+    --good: #53c556; --bad: #eb6263;
+    --warn-bg: #2e2508; --warn-ink: #fbd77a; --warn-line: #fbb315;
+  }
+  * { box-sizing: border-box; }
+  button.theme, button.lang { font: inherit; font-size: 14px; line-height: 1; cursor: pointer; border: 1px solid var(--axis);
+                 border-radius: 8px; padding: 4px 8px; background: var(--surface); color: var(--ink); }
+  button.theme:hover, button.lang:hover { background: var(--grid); }
+  .card.goal .goal-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 4px; }
+  .card.goal .value { font-size: 24px; font-weight: 600; }
+  .card.goal .goal-pct { color: var(--ink-2); font-size: 14px; }
+  .card.goal .bar { height: 10px; border-radius: 5px; background: var(--grid); margin: 10px 0 8px; overflow: hidden; }
+  .card.goal .bar > div { height: 100%; width: 0; border-radius: 5px; background: var(--series); transition: width .4s; }
+  .card.goal .sub { color: var(--ink-2); font-size: 13px; }
+  .card.goal .goal-rate { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--ink-2); }
+  .card.goal .goal-rate button { font: inherit; cursor: pointer; border: 1px solid var(--axis); border-radius: 6px;
+                                 background: transparent; color: var(--ink-2); padding: 2px 8px; }
+  .card.goal .goal-rate button.on { background: var(--grid); color: var(--ink); border-color: var(--ink-2); }
+  .card.goal.done .bar > div { background: var(--good); }
+  .card.goal.done .value { color: var(--good); }
+  .card.rent .rent-row { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .card.rent .rent-ship { font-weight: 600; min-width: 9em; }
+  .card.rent .value { font-size: 20px; font-weight: 600; }
+  .card.rent .rent-x { margin-left: auto; color: var(--ink-2); text-decoration: none; font-size: 16px; }
+  .card.rent .soon .value { color: #d98a00; }
+  .card.rent .over .value { color: var(--bad); }
+  .card.rent .done .value { color: var(--good); }
+  .card.exp button { font: inherit; cursor: pointer; border: 1px solid var(--axis); border-radius: 6px;
+    background: transparent; color: var(--ink); padding: 4px 10px; margin: 6px 6px 0 0; }
+  .card.exp button:hover { background: var(--grid); }
+  .card.exp table { width: auto; border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .card.exp td { padding: 2px 16px 2px 0; text-align: left; border: 0; }
+  .card.exp td.num { text-align: right; }
+  .card.exp tr.cur td { font-weight: 600; }
+  .card.exp details { margin-top: 6px; }
+  .card.exp summary { cursor: pointer; }
+  :root[data-theme="dark"] button.theme::before { content: "☀"; }
+  :root:not([data-theme="dark"]) button.theme::before { content: "☾"; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1880px; margin: 0 auto; padding: 14px 20px 20px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .title { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; font-weight: 600; }
+  .status { color: var(--ink-2); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); }
+  .dot.ok { background: #0aac23; } .dot.wait { background: #fbb315; } .dot.err { background: #dc3c3d; }
+
+  .seg { display: flex; gap: 4px; flex-wrap: wrap; }
+  .seg button, .btn { font: inherit; font-size: 13px; color: var(--ink-2); background: none;
+                border: 1px solid transparent; border-radius: 8px; padding: 3px 10px; cursor: pointer; }
+  .seg button:hover, .btn:hover { background: var(--grid); }
+  .seg button[aria-pressed="true"] { color: var(--ink); border-color: var(--axis); font-weight: 600; }
+  .seg .live::after { content: " ●"; color: #0aac23; font-size: 10px; vertical-align: 2px; }
+  .count { font-size: 11px; background: var(--warn-line); color: #0b0b0b; border-radius: 9px; padding: 0 6px; margin-left: 4px; font-weight: 600; }
+
+  /* přepínač stylu hry */
+  .modes { display: flex; align-items: center; gap: 6px; }
+  .modes .lbl { color: var(--ink-2); font-size: 13px; }
+  .modes button { font: inherit; font-size: 13px; border-radius: 8px; padding: 3px 12px; cursor: pointer;
+                  border: 1px solid var(--axis); background: var(--surface); color: var(--ink-2); }
+  .modes button[aria-pressed="true"] { font-weight: 600; border-color: transparent; }
+  .modes button.add { padding: 3px 9px; }
+  .sbar { display: inline-flex; width: 64px; height: 8px; border-radius: 4px; overflow: hidden; gap: 1px; vertical-align: 1px; background: var(--grid); }
+  .sbar i { display: block; height: 100%; }
+  #modeBtns { display: contents; }
+  .stylepop { position: absolute; z-index: 20; background: var(--surface); border: 1px solid var(--axis); border-radius: 10px;
+              box-shadow: 0 6px 20px rgba(0,0,0,.25); padding: 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .stylepop input[type=text] { font: inherit; font-size: 13px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--axis);
+                               background: var(--surface); color: var(--ink); width: 150px; }
+  .stylepop input[type=color] { width: 34px; height: 28px; padding: 0 2px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); cursor: pointer; }
+  .stylepop button { font: inherit; font-size: 13px; border-radius: 8px; padding: 3px 10px; cursor: pointer; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
+  .stylepop button.del { color: var(--bad); }
+  .stylepop[hidden], .stylepop [hidden], .modes [hidden] { display: none; }
+  .stylepop .err { color: var(--bad); font-size: 12px; width: 100%; }
+
+  a.navlink { color: var(--ink); text-decoration: none; font-size: 13px; border: 1px solid var(--axis); border-radius: 8px; padding: 3px 10px; background: var(--surface); }
+  a.navlink:hover { background: var(--grid); }
+  .banner { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line);
+            border-radius: 12px; padding: 8px 14px; margin-top: 10px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .banner b { color: var(--ink); }
+  .banner .msg { flex: 1; min-width: 300px; }
+  .banner .wipe-opts { display: inline-flex; gap: 10px; align-items: center; margin-right: 6px; }
+  .banner .wipe-opts label { cursor: pointer; white-space: nowrap; }
+  .banner .auth-form { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .banner .auth-form input[type=password], .banner .auth-form input[type=text] { font: inherit; font-size: 13px; width: 260px;
+                   padding: 3px 8px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
+  .banner .auth-form label { white-space: nowrap; cursor: pointer; }
+  .banner .small { font-size: 12px; }
+  /* tlačítko aktualizace těsně vlevo od stavu hry (header je space-between -> margin-left: auto ho odtlačí doprava) */
+  button.updbtn { cursor: pointer; font: inherit; font-size: 13px; color: var(--ink); border: 1px solid var(--axis);
+                  border-radius: 8px; padding: 3px 10px; background: var(--surface); margin-left: auto; margin-right: -4px; }
+  button.updbtn:hover { background: var(--grid); }
+  button.updbtn:disabled { opacity: .7; cursor: default; }
+  button.updbtn.new { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .banner button { font: inherit; font-size: 13px; border-radius: 8px; padding: 3px 12px; cursor: pointer;
+                   border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; margin-top: 10px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  @media (max-width: 1400px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile[hidden] { display: none; }
+  .tile, .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; }
+  .tile { padding: 10px 16px; }
+  .tile .label { color: var(--ink-2); font-size: 13px; }
+  .tile .value { font-size: 26px; white-space: nowrap; font-weight: 600; margin-top: 2px; letter-spacing: -0.01em; }
+  .tile .sub { color: var(--ink-2); font-size: 12px; }
+  .byline { text-align: center; font-size: 12px; color: var(--ink-2); opacity: .7; margin: 4px 0 14px; }
+  .byline a { color: inherit; } .byline a:hover { opacity: 1; color: var(--ink); }
+  .up { color: var(--good); } .down { color: var(--bad); } .muted { color: var(--ink-2); }
+
+  .card { padding: 10px 16px 10px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .card h2 { font-size: 15px; margin: 0; font-weight: 600; }
+  .hint { color: var(--ink-2); font-size: 12px; } .hint a { color: inherit; } .hint a:hover { color: var(--ink); }
+  .legend { display: flex; gap: 14px; color: var(--ink-2); font-size: 12px; margin-top: 4px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid var(--ring); }
+
+  .chart { position: relative; margin-top: 6px; }
+  svg { display: block; width: 100%; overflow: visible; }
+  svg text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--ring);
+         box-shadow: 0 4px 14px rgba(0,0,0,.12); border-radius: 8px; padding: 6px 10px; font-size: 12px;
+         white-space: nowrap; display: none; z-index: 2; }
+  .tip b { font-size: 13px; }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: 6px; }
+  th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+  #hist.gen td.l:nth-child(2) { max-width: 0; width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  th.l, td.l { text-align: left; }
+  th { color: var(--ink-2); font-weight: 500; font-size: 12px; }
+  td .small { color: var(--ink-2); font-size: 12px; }
+  tr.live td:first-child::after { content: " ● " attr(data-live); color: #0aac23; font-size: 11px; }
+  .card[hidden], .card .fold[hidden] { display: none; }
+  .fold-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fold-chips:empty { display: none; }
+  .fold-chips button { font: inherit; cursor: pointer; border: 1px solid var(--axis); border-radius: 999px;
+    background: var(--card, transparent); color: var(--ink-2); padding: 4px 12px; }
+  .fold-chips button:hover { color: var(--ink); background: var(--grid); }
+  .card .fold { margin-left: 8px; color: var(--ink-2); text-decoration: none; }
+  tr.total td { font-weight: 600; border-top: 2px solid var(--axis); border-bottom: 0; }
+  tr.click { cursor: pointer; } tr.click:hover td { background: var(--page); }
+  .tag { font-size: 11px; border: 1px solid var(--axis); border-radius: 6px; padding: 0 5px; color: var(--ink-2); white-space: nowrap; }
+  .src { font-size: 10px; color: var(--ink-2); margin-left: 4px; }
+  .linkish { cursor: pointer; border-bottom: 1px dashed var(--axis); }
+  .edit { background: var(--page); }
+  .edit td { padding: 8px; }
+  .edit form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .edit select, .edit input { font: inherit; font-size: 13px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--axis);
+                              background: var(--surface); color: var(--ink); }
+  .edit input[name=label] { flex: 1; min-width: 180px; } .edit input[name=note] { flex: 1; min-width: 140px; }
+  .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; color: var(--ink-2); font-size: 12px; }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  .toolbar select { font: inherit; font-size: 13px; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="title">
+      <h1 data-i18n="idx.h1">aUEC bilance</h1>
+      <div class="seg" id="envs"></div>
+      <div class="modes" id="modes">
+        <span class="lbl" data-i18n="mode.label">Styl hry:</span>
+        <span id="modeBtns"></span>
+        <button class="add" id="styleAdd" title="Přidat vlastní styl" data-i18n-title="style.addTitle">+</button>
+      </div>
+      <div class="stylepop" id="stylePop" hidden>
+        <input type="text" id="stName" maxlength="20" placeholder="Název stylu" data-i18n-placeholder="style.namePh">
+        <input type="color" id="stColor" value="#e0a020">
+        <button id="stSave" data-i18n="style.save">Uložit</button>
+        <button id="stDel" class="del" data-i18n="style.del">Smazat</button>
+        <button id="stCancel" data-i18n="style.cancel">Zrušit</button>
+        <div class="err" id="stErr" hidden></div>
+      </div>
+      <a class="navlink" href="/tdd" data-i18n="idx.tddLink">TDD přehled →</a>
+      <a class="navlink" href="/suroviny" data-i18n="idx.resLink">Suroviny →</a>
+      <a class="navlink" href="/blueprinty" data-i18n="idx.bpLink">Blueprinty →</a>
+      <a class="navlink" href="/reporty" data-i18n="idx.repLink">Reporty chyb →</a>
+      <button class="lang" onclick="editGoal()" title="Nastavit cíl – na co šetříš" data-i18n-title="goal.btnTitle">🎯</button>
+      <button class="theme" onclick="toggleTheme()" title="Přepnout světlý / tmavý režim" data-i18n-title="theme.title"></button>
+      <button class="lang" onclick="toggleLang()" title="Switch to English" data-i18n="lang.btn" data-i18n-title="lang.btnTitle">EN</button>
+    </div>
+    <button class="navlink updbtn" id="updBtn" data-i18n-title="upd.title" title=""></button>
+    <div class="status"><span class="dot" id="dot"></span><span id="status" data-i18n="status.loading">načítám…</span></div>
+  </header>
+
+  <div id="authBanner"></div>
+  <div id="banners"></div>
+
+  <div class="layout">
+    <div class="col">
+      <section class="card" id="chartCard">
+        <div class="card-head">
+          <div class="seg" id="views">
+            <button data-v="line" aria-pressed="true" data-i18n="view.line">Zůstatek v čase</button>
+            <button data-v="hours" data-i18n="view.hours">Po hodinách</button>
+            <button data-v="sessions" data-i18n="view.sessions">Po sezeních</button>
+            <button data-v="sections" data-i18n="secCard.title">Podle sekcí</button>
+          </div>
+          <div class="seg" id="ranges" title="Herní čas – počítá se jen doba, kdy hra běžela" data-i18n-title="range.title">
+            <button data-r="3600">1 h</button>
+            <button data-r="21600" aria-pressed="true">6 h</button>
+            <button data-r="86400">24 h</button>
+            <button data-r="259200">72 h</button>
+            <button data-r="0" data-i18n="range.all">vše</button>
+          </div>
+        </div>
+        <div class="chart" id="chartBox"><svg id="chart" height="250"></svg><div class="tip" id="tip"></div></div>
+        <div id="secView" hidden>
+          <table><thead><tr><th class="l" data-i18n="th.section">Sekce</th><th id="secColA" data-i18n="tile.thisSession">Toto sezení</th><th data-i18n="th.totalIncome">Celkem příjmy</th><th data-i18n="th.totalExpense">Celkem výdaje</th><th data-i18n="th.totalNet">Celkem bilance</th></tr></thead><tbody id="secTable"></tbody><tfoot id="secTotal"></tfoot></table>
+          <div class="sub" style="margin-top:6px" data-i18n="secCard.hint">klikni pro historii sekce</div>
+        </div>
+        <div class="legend" id="legend"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 data-i18n="hist.title">Historie změn</h2>
+          <div class="toolbar">
+            <select id="period">
+              <option value="session" data-i18n="period.session">Toto / poslední sezení</option>
+              <option value="7d" data-i18n="period.7d">Posledních 7 dní</option>
+              <option value="30d" data-i18n="period.30d">Posledních 30 dní</option>
+              <option value="all" selected data-i18n="period.all">Vše</option>
+            </select>
+          </div>
+        </div>
+        <div class="seg" id="sections" style="margin-top:6px"></div>
+        <table id="hist"></table>
+        <div class="pager"><span id="pinfo"></span><span><button class="btn" id="prev" data-i18n="pager.newer">← novější</button><button class="btn" id="next" data-i18n="pager.older">starší →</button></span></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="tiles">
+        <div class="tile"><div class="label" data-i18n="tile.current">Aktuální zůstatek</div><div class="value" id="cur">–</div><div class="sub" id="cursub">aUEC</div><div class="sub" id="currec"></div></div>
+        <div class="tile"><div class="label" data-i18n="tile.lastHour">Za poslední hodinu</div><div class="value" id="h1">–</div><div class="sub" id="h1sub" data-i18n="tile.txSum">součet transakcí</div></div>
+        <div class="tile"><div class="label" id="seslabel" data-i18n="tile.thisSession">Toto sezení</div><div class="value" id="ses">–</div><div class="sub" id="sessub">–</div><div class="sub" id="sesrec"></div></div>
+        <div class="tile" id="combatTile" hidden>
+          <div class="label" id="combatLabel" data-i18n="combat.label">Boj · sezení</div>
+          <div class="value"><span title="Zabití NPC – orientačně: odměny 500 aUEC z kontraktu Volání do zbraně (platí jen za kriminálníky)" data-i18n-title="combat.killsTitle">⚔ <span id="kills">0</span></span>
+            <span class="muted" style="margin-left:14px" title="Vlastní smrti (z Game.log)" data-i18n-title="combat.deathsTitle">☠ <span id="deaths">0</span></span></div>
+          <div class="sub" id="combatSub">–</div></div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2 data-i18n="sesCard.title">Herní sezení</h2></div>
+        <table><thead><tr><th class="l" data-i18n="th.start">Začátek</th><th data-i18n="th.duration">Délka</th><th class="l" data-i18n="th.style">Styl</th><th data-i18n="th.income">Příjmy</th><th data-i18n="th.expense">Výdaje</th><th data-i18n="th.net">Bilance</th><th>aUEC/h</th></tr></thead><tbody id="sessions"></tbody></table>
+        <div class="pager" id="sPager"><span id="sInfo"></span><span><button class="btn" id="sPrev" data-i18n="pager.newer">← novější</button><button class="btn" id="sNext" data-i18n="pager.older">starší →</button></span></div>
+      </section>
+      <div class="fold-chips" id="foldChips"></div>
+      <section class="card goal" id="goalCard">
+        <div class="card-head"><h2 id="goalTitle" data-i18n="goal.label">Cíl</h2>
+          <span class="hint" id="goalLinks"><a href="#" onclick="editGoal(); return false" data-i18n="goal.change">změnit</a> · <a href="#" onclick="clearGoal(); return false" data-i18n="goal.delete">smazat</a></span>
+          <span class="hint" id="goalSetLink" hidden><a href="#" onclick="editGoal(); return false" data-i18n="goal.set">nastavit</a></span></div>
+        <div class="sub" id="goalEmpty" hidden data-i18n="goal.none">Nebyl stanoven finanční cíl.</div>
+        <div id="goalBody">
+        <div class="goal-row"><div class="value" id="goalValue">–</div><div class="goal-pct" id="goalPct"></div></div>
+        <div class="bar"><div id="goalBar"></div></div>
+        <div class="sub" id="goalSub">–</div>
+        <div class="goal-rate"><span data-i18n="goal.rateBy">Tempo z:</span>
+          <button data-rate="hour" onclick="setGoalRate('hour')" data-i18n="goal.rHour">poslední hodina</button>
+          <button data-rate="session" onclick="setGoalRate('session')" data-i18n="goal.rSession">sezení</button>
+          <button data-rate="last3" onclick="setGoalRate('last3')" data-i18n="goal.rLast3">3 sezení</button></div>
+        </div>
+      </section>
+      <section class="card rent" id="rentCard">
+        <div class="card-head"><h2 data-i18n="rent.label">Pronájem lodi</h2>
+          <span class="hint"><a href="#" onclick="editRent(); return false" data-i18n="rent.addManual">zadat ručně</a></span></div>
+        <div class="sub" id="rentEmpty" data-i18n="rent.none">Žádný pronájem se nesleduje.</div>
+        <div id="rentList"></div>
+      </section>
+      <section class="card rent" id="refCard">
+        <div class="card-head"><h2 data-i18n="ref.label">Rafinérie</h2>
+          <span class="hint"><a href="#" onclick="addRefJob(null); return false" data-i18n="rent.addManual">zadat ručně</a></span></div>
+        <div class="sub" id="refEmpty" data-i18n="ref.none">Žádná zakázka se nesleduje.</div>
+        <div id="refList"></div>
+      </section>
+      <section class="card rent exp" id="expCard">
+        <div class="card-head"><h2 data-i18n="exp.label">Expedice</h2></div>
+        <div id="expActive"></div>
+        <div id="expRecent"></div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="byline">SC Telemetry <span id="appVer"></span> · <span data-i18n="foot.fan">fanouškovský projekt</span> · <span data-i18n="foot.same">od stejného autora</span>: <a href="https://neuronidle.com/?utm_source=sc-telemetry&utm_medium=app&utm_campaign=cross-promo" target="_blank" rel="noopener">NeuronIdle: AI Tycoon</a> – <span data-i18n="foot.idle">idle hra, ve které trénuješ vlastní AI</span> · <a href="https://play.google.com/store/apps/details?id=com.nuroidle&referrer=utm_source%3Dsc-telemetry%26utm_medium%3Dapp%26utm_campaign%3Dcross-promo" target="_blank" rel="noopener" data-i18n="foot.free">zdarma na Google Play</a></footer>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const fmt = {format: v => numFmt().format(v)};  // locale podle LANG (i18n.js)
+const fmtShort = v => {
+  const a = Math.abs(v);
+  if (a >= 1e6) return (v / 1e6).toLocaleString(locale(), {maximumFractionDigits: 2}) + " M";
+  if (a >= 1e3) return (v / 1e3).toLocaleString(locale(), {maximumFractionDigits: 1}) + " k";
+  return fmt.format(v);
+};
+const signed = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt.format(Math.abs(v));
+const cls = v => v > 0 ? "up" : v < 0 ? "down" : "";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const hm = ts => new Date(ts * 1000).toLocaleTimeString(locale(), {hour: "2-digit", minute: "2-digit"});
+const dhm = ts => new Date(ts * 1000).toLocaleString(locale(), {day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit"});
+const hms = ts => new Date(ts * 1000).toLocaleTimeString(locale());
+const dayShort = ts => new Date(ts * 1000).toLocaleDateString(locale(), {day: "numeric", month: "numeric"});
+const dayLong = ts => new Date(ts * 1000).toLocaleDateString(locale(), {weekday: "short", day: "numeric", month: "numeric"});
+const dur = s => { const m = Math.round(s / 60); return m < 60 ? `${m} ${t("unit.min")}` : `${Math.floor(m / 60)} ${t("unit.h")} ${String(m % 60).padStart(2, "0")} ${t("unit.min")}`; };
+const played = s => s.play ?? (s.end - s.start);  // herní čas sezení bez menu / výpadků
+const perHour = s => played(s) >= 600 ? Math.round(s.net / (played(s) / 3600)) : null;
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
+const post = (url, body) => fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+
+const SECTION_KEYS = ["all", "tdd", "vehicle", "shop", "sell", "contract", "service", "mining", "other", "none"];
+// názvy sekcí: od serveru (d.section_names, už lokalizované), jinak z překladové tabulky
+const secName = k => {
+  const sn = last && last.lang === LANG && last.section_names;
+  if (sn && sn[k]) return sn[k];
+  return SECTION_KEYS.includes(k) ? t("sec." + k) : k;
+};
+/* styly hry: Default je pevný (bez podbarvení), ostatní si hráč tvoří sám (název + barva) */
+const styleOf = id => (last && last.styles || []).find(s => s.id === id);
+const styleName = id => id === "default" ? "Default" : (styleOf(id) || {}).name || t("style.deleted");
+const tintAlpha = () => document.documentElement.dataset.theme === "dark" ? 0.20 : 0.13;
+const inkOn = hex => { const n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#111" : "#fff"; };
+
+let range = 21600, env = null, view = "line", last = null;
+let section = "all", period = "all", offset = 0, editing = null, hist = null;
+const PAGE = 12;
+
+/* ---------------- ovládání ---------------- */
+document.getElementById("ranges").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  range = +b.dataset.r;
+  for (const x of document.querySelectorAll("#ranges button")) x.setAttribute("aria-pressed", x === b);
+  refresh();
+});
+document.getElementById("views").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  view = b.dataset.v;
+  for (const x of document.querySelectorAll("#views button")) x.setAttribute("aria-pressed", x === b);
+  document.getElementById("ranges").style.visibility = view === "line" ? "visible" : "hidden";
+  document.getElementById("chartBox").hidden = view === "sections";
+  document.getElementById("secView").hidden = view !== "sections";
+  document.getElementById("legend").style.visibility = view === "line" ? "visible" : "hidden";
+  last && drawChart(last);
+});
+document.getElementById("envs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  env = b.dataset.env; offset = 0; refresh(); loadHistory();
+});
+document.getElementById("modeBtns").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  await post("/api/mode", {mode: b.dataset.m}); refresh();
+});
+document.getElementById("modeBtns").addEventListener("contextmenu", e => {
+  const b = e.target.closest("button"); if (!b || b.dataset.m === "default") return;
+  e.preventDefault(); openStyleEditor(styleOf(b.dataset.m), b);
+});
+document.getElementById("styleAdd").onclick = e => openStyleEditor(null, e.currentTarget);
+
+let editingStyle = null;
+function openStyleEditor(st, anchor) {
+  const pop = document.getElementById("stylePop"), r = anchor.getBoundingClientRect();
+  if (!st && (last && last.styles || []).length >= 8) { alert(t("style.limit")); return; }
+  editingStyle = st;
+  document.getElementById("stName").value = st ? st.name : "";
+  document.getElementById("stColor").value = st ? st.color : "#e0a020";
+  document.getElementById("stDel").hidden = !st;
+  document.getElementById("stErr").hidden = true;
+  pop.style.left = (r.left + window.scrollX) + "px"; pop.style.top = (r.bottom + window.scrollY + 6) + "px";
+  pop.hidden = false; document.getElementById("stName").focus();
+}
+const closeStyleEditor = () => { document.getElementById("stylePop").hidden = true; editingStyle = null; };
+async function saveStyle() {
+  const name = document.getElementById("stName").value.trim(), color = document.getElementById("stColor").value;
+  const err = document.getElementById("stErr");
+  if (!name) { err.textContent = t("style.need"); err.hidden = false; return; }
+  const body = editingStyle ? {edit: {id: editingStyle.id, name, color}} : {add: {name, color}};
+  const res = await post("/api/styles", body);
+  if (!res.ok) { err.textContent = t("style.fail"); err.hidden = false; return; }
+  closeStyleEditor(); refresh();
+}
+document.getElementById("stSave").onclick = saveStyle;
+document.getElementById("stCancel").onclick = closeStyleEditor;
+document.getElementById("stName").onkeydown = e => { if (e.key === "Enter") saveStyle(); if (e.key === "Escape") closeStyleEditor(); };
+document.getElementById("stDel").onclick = async () => {
+  if (!editingStyle || !confirm(t("style.confirmDel", {name: editingStyle.name}))) return;
+  await post("/api/styles", {delete: editingStyle.id}); closeStyleEditor(); refresh();
+};
+document.addEventListener("mousedown", e => {
+  const pop = document.getElementById("stylePop");
+  if (!pop.hidden && !pop.contains(e.target) && !e.target.closest("#styleAdd")) closeStyleEditor();
+});
+document.getElementById("period").addEventListener("change", e => { period = e.target.value; offset = 0; loadHistory(); });
+document.getElementById("prev").onclick = () => { offset = Math.max(0, offset - PAGE); loadHistory(); };
+document.getElementById("next").onclick = () => { offset += PAGE; loadHistory(); };
+
+function setSection(s) { section = s; offset = 0; editing = null; drawSectionTabs(); loadHistory(); }
+
+/* ---------------- pomocné ---------------- */
+function niceTicks(min, max, n = 4) {
+  if (min === max) { min -= 1; max += 1; }
+  const step0 = (max - min) / n, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+  const t = []; for (let v = lo; v <= hi + step / 2; v += step) t.push(v);
+  return t;
+}
+function setDelta(id, v) {
+  const n = document.getElementById(id);
+  if (v == null) { n.textContent = "–"; n.className = "value"; n.title = ""; return; }
+  // od milionu zkráceně (+1,95 M), jinak se dlaždice nevejde; přesná hodnota v bublině
+  const big = Math.abs(v) >= 1e6;
+  n.textContent = (v > 0 ? "▲ " : v < 0 ? "▼ " : "") + (big ? (v > 0 ? "+" : "−") + fmtShort(Math.abs(v)) : signed(v));
+  n.title = big ? signed(v) + " aUEC" : "";
+  n.className = "value " + cls(v);
+}
+function showTip(tip, html, x, y, W) {
+  tip.innerHTML = html; tip.style.display = "block";
+  tip.style.left = Math.min(Math.max(x, 0), W - tip.offsetWidth) + "px";
+  tip.style.top = (y - tip.offsetHeight - 8) + "px";
+}
+
+/* ---------------- grafy ---------------- */
+function drawChart(d) {
+  if (view === "sections") return;  // tabulka sekcí se kreslí v drawSectionTable
+  if (view === "line") drawLine(d);
+  else if (view === "hours") drawBars(d);
+  else drawSessionBars(d);
+}
+
+function drawLine(d) {
+  const svg = document.getElementById("chart"), tip = document.getElementById("tip");
+  svg.replaceChildren();
+  const W = svg.clientWidth, H = +svg.getAttribute("height"), m = {l: 64, r: 12, t: 10, b: 26};
+  const pts = d.series.slice();
+  if (!pts.length) { el("text", {x: W / 2, y: H / 2, "text-anchor": "middle"}, svg).textContent = t("chart.noData"); return; }
+  // osa X = jen čas, kdy hra běžela; pauzy mezi sezeními se stáhnou do přerušované čáry
+  const segs = (d.online || []).filter(s => s[1] > s[0]);
+  if (!segs.length) segs.push([range ? d.now - range : pts[0][0], d.now]);
+  const x0 = segs[0][0], x1 = segs[segs.length - 1][1];
+  pts.push([x1, pts[pts.length - 1][1]]);
+  const cum = []; let total = 0;
+  for (const s of segs) { cum.push(total); total += s[1] - s[0]; }
+  const toPlay = t => {  // reálný čas -> herní čas od začátku grafu
+    if (t <= x0) return 0;
+    for (let i = segs.length - 1; i >= 0; i--) if (t >= segs[i][0]) return cum[i] + Math.min(t, segs[i][1]) - segs[i][0];
+    return 0;
+  };
+  const fromPlay = p => {  // herní čas -> reálný čas
+    for (let i = segs.length - 1; i >= 0; i--) if (p >= cum[i]) return segs[i][0] + Math.min(p - cum[i], segs[i][1] - segs[i][0]);
+    return x0;
+  };
+  const vals = pts.map(p => p[1]);
+  // cíl: do měřítka jen když není daleko nad křivkou (jinak by graf zplacatěl) – pak jen šipka nahoře
+  const gAmt = d.goal && d.goal.amount, vMin = Math.min(...vals), vMax = Math.max(...vals);
+  const goalIn = gAmt && gAmt >= vMin && gAmt - vMax <= Math.max(vMax - vMin, vMax * 0.1);
+  if (goalIn) vals.push(gAmt);
+  const yt = niceTicks(Math.min(...vals), Math.max(...vals));
+  const y0 = yt[0], y1 = yt[yt.length - 1];
+  const X = t => m.l + toPlay(t) / (total || 1) * (W - m.l - m.r);
+  const Y = v => H - m.b - (v - y0) / (y1 - y0 || 1) * (H - m.t - m.b);
+
+  // podbarvení podle stylu hry
+  for (const [a, b, mode] of d.mode_spans) {
+    const st = styleOf(mode);
+    if (!st || b <= x0) continue;  // Default i smazaný styl = bez podbarvení
+    el("rect", {x: X(a), y: m.t, width: Math.max(1, X(b) - X(a)), height: H - m.t - m.b, fill: st.color, "fill-opacity": tintAlpha()}, svg);
+  }
+  for (const v of yt) {
+    el("line", {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: "var(--grid)"}, svg);
+    el("text", {x: m.l - 8, y: Y(v) + 4, "text-anchor": "end"}, svg).textContent = fmtShort(v);
+  }
+  for (let i = 1; i < segs.length; i++) {
+    const gx = X(segs[i][0]);
+    el("line", {x1: gx, x2: gx, y1: m.t, y2: H - m.b, stroke: "var(--axis)", "stroke-dasharray": "2 4", opacity: 0.6}, svg);
+  }
+  const span = x1 - x0, nx = Math.max(2, Math.floor((W - m.l - m.r) / 110));
+  for (let i = 0; i <= nx; i++) {
+    const t = fromPlay(total * i / nx);
+    el("text", {x: m.l + (W - m.l - m.r) * i / nx, y: H - 6, "text-anchor": i === 0 ? "start" : i === nx ? "end" : "middle"}, svg).textContent = span > 86400 ? dhm(t) : hm(t);
+  }
+  el("line", {x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: "var(--axis)"}, svg);
+  if (gAmt) {
+    const gl = `🎯 ${d.goal.name ? d.goal.name + " · " : ""}${fmtShort(gAmt)}`;
+    if (goalIn) {
+      el("line", {x1: m.l, x2: W - m.r, y1: Y(gAmt), y2: Y(gAmt), stroke: "var(--good)", "stroke-dasharray": "6 4", "stroke-width": 1.5}, svg);
+      el("text", {x: W - m.r - 4, y: Y(gAmt) - 5, "text-anchor": "end", fill: "var(--good)"}, svg).textContent = gl;
+    } else if (gAmt > vMax) {
+      el("text", {x: W - m.r - 4, y: m.t + 12, "text-anchor": "end", fill: "var(--good)"}, svg).textContent = gl + " ↑";
+    }
+  }
+  let path = "";
+  pts.forEach((p, i) => { const x = X(p[0]), y = Y(p[1]); path += i === 0 ? `M${x},${y}` : `H${x}V${y}`; });
+  el("path", {d: path, fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round"}, svg);
+  const lp = pts[pts.length - 1];
+  el("circle", {cx: X(lp[0]), cy: Y(lp[1]), r: 4, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2}, svg);
+
+  const cross = el("line", {y1: m.t, y2: H - m.b, stroke: "var(--axis)", "stroke-dasharray": "3 3", visibility: "hidden"}, svg);
+  const dot = el("circle", {r: 5, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden"}, svg);
+  const hit = el("rect", {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent"}, svg);
+  hit.addEventListener("mousemove", e => {
+    const px = e.clientX - svg.getBoundingClientRect().left;
+    const t = fromPlay(Math.max(0, (px - m.l) / (W - m.l - m.r) * total));
+    let v = pts[0][1]; for (const p of pts) { if (p[0] <= t) v = p[1]; else break; }
+    const md = (d.mode_spans.find(s => s[0] <= t && t < s[1]) || [0, 0, "default"])[2];
+    cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", px); dot.setAttribute("cy", Y(v)); dot.setAttribute("visibility", "visible");
+    showTip(tip, `<b>${fmt.format(v)} aUEC</b><br>${span > 86400 ? dhm(t) : hms(t)} · ${esc(styleName(md))}`, px + 12, Y(v), W);
+  });
+  hit.addEventListener("mouseleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
+}
+
+function drawColumns(items, slots, ticks, emptyText) {
+  const svg = document.getElementById("chart"), tip = document.getElementById("tip");
+  svg.replaceChildren();
+  const W = svg.clientWidth, H = +svg.getAttribute("height"), m = {l: 64, r: 12, t: 10, b: 26};
+  if (!items.length) { el("text", {x: W / 2, y: H / 2, "text-anchor": "middle"}, svg).textContent = emptyText; return; }
+  const vals = items.map(it => it.v);
+  const yt = niceTicks(Math.min(0, ...vals), Math.max(0, ...vals));
+  const y0 = yt[0], y1 = yt[yt.length - 1];
+  const Y = v => H - m.b - (v - y0) / (y1 - y0 || 1) * (H - m.t - m.b);
+  for (const v of yt) {
+    el("line", {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--axis)" : "var(--grid)"}, svg);
+    el("text", {x: m.l - 8, y: Y(v) + 4, "text-anchor": "end"}, svg).textContent = fmtShort(v);
+  }
+  const slotW = (W - m.l - m.r) / slots, bw = Math.max(3, Math.min(24, slotW - 4));
+  for (const {i, v, tip: html} of items) {
+    const cx = m.l + slotW * (i + 0.5), x = cx - bw / 2;
+    const yA = Y(Math.max(v, 0)), yB = Y(Math.min(v, 0));
+    if (v !== 0) {
+      const top = v > 0 ? Math.min(yA, yB - 2) : yA, bot = v > 0 ? yB : Math.max(yB, yA + 2);
+      const rr = Math.min(4, bw / 2, bot - top);
+      const p = v > 0
+        ? `M${x},${bot}V${top + rr}Q${x},${top} ${x + rr},${top}H${x + bw - rr}Q${x + bw},${top} ${x + bw},${top + rr}V${bot}Z`
+        : `M${x},${top}V${bot - rr}Q${x},${bot} ${x + rr},${bot}H${x + bw - rr}Q${x + bw},${bot} ${x + bw},${bot - rr}V${top}Z`;
+      el("path", {d: p, fill: v > 0 ? "var(--pos)" : "var(--neg)"}, svg);
+    }
+    const hit = el("rect", {x: m.l + slotW * i, y: m.t, width: slotW, height: H - m.t - m.b, fill: "transparent"}, svg);
+    hit.addEventListener("mousemove", () => showTip(tip, html, cx - 80, Math.min(yA, Y(0)), W));
+    hit.addEventListener("mouseleave", () => tip.style.display = "none");
+  }
+  for (const {i, label} of ticks) el("text", {x: m.l + slotW * (i + 0.5), y: H - 6, "text-anchor": "middle"}, svg).textContent = label;
+}
+const deltaB = v => `<b class="${cls(v)}">${signed(v)} aUEC</b>`;
+
+function drawBars(d) {
+  const top = Math.floor(d.now / 3600) * 3600, first = top - 23 * 3600;
+  const items = d.hourly.map(([start, v]) => ({i: (start - first) / 3600, v,
+    tip: `${deltaB(v)}<br>${hm(start)}–${hm(start + 3600)}${start === top ? t("chart.inProgress") : ""}`}));
+  const ticks = []; for (let i = 0; i < 24; i += 3) ticks.push({i, label: hm(first + i * 3600)});
+  drawColumns(items, 24, ticks, t("chart.noTx24h"));
+}
+
+function drawSessionBars(d) {
+  const ss = d.sessions.slice().reverse();
+  const items = ss.map((s, i) => {
+    const ph = perHour(s);
+    return {i, v: s.net, tip: `${deltaB(s.net)}${s.live ? t("chart.playing") : ""}<br>${dayLong(s.start)} ${hm(s.start)}–${hm(s.end)} (${dur(played(s))})`
+      + `<br><span class="up">+${fmt.format(s.income)}</span> / <span class="down">−${fmt.format(-s.expense)}</span>` + (ph != null ? ` · ${signed(ph)} aUEC/h` : "")};
+  });
+  const step = Math.max(1, Math.ceil(ss.length / 10));
+  drawColumns(items, Math.max(ss.length, 12), ss.map((s, i) => ({i, label: dayShort(s.start)})).filter((_, i) => i % step === 0),
+              t("chart.noSessions"));
+}
+
+/* ---------------- dlaždice, sekce, sezení ---------------- */
+function drawTiles(d) {
+  document.getElementById("cur").textContent = d.current == null ? "–" : fmt.format(d.current);
+  document.getElementById("cursub").textContent = `aUEC · ${d.env}`;
+  setDelta("h1", d.current == null ? null : d.delta_1h);
+  document.getElementById("h1sub").textContent = d.delta_1h_window_s != null && d.delta_1h_window_s < 3600
+    ? t("tile.dataOnly", {n: Math.max(1, Math.round(d.delta_1h_window_s / 60))}) : t("tile.txSum");
+  const s = d.sessions.find(x => x.live) || d.sessions[0];
+  document.getElementById("seslabel").textContent = s && s.live ? t("tile.thisSession") : t("tile.lastSession");
+  document.getElementById("secColA").textContent = s && s.live ? t("tile.thisSession") : t("tile.lastSession");
+  setDelta("ses", s ? s.net : null);
+  const rec = d.records || {}, pk = rec.peak, bs = rec.best_session;
+  document.getElementById("currec").textContent = pk ? t("tile.peak", {v: fmt.format(pk.value), d: dayShort(pk.ts)}) : "";
+  document.getElementById("sesrec").textContent = bs ? t("tile.record", {v: signed(bs.per_hour), d: dayShort(bs.start)}) : "";
+  document.getElementById("sesrec").title = bs ? `${signed(bs.per_hour)} aUEC/h · ${signed(bs.net)} aUEC · ${dur(bs.play)}` : "";
+  document.getElementById("sessub").textContent = s ? (s.live ? t("tile.since", {time: hm(s.start), dur: dur(played(s))}) : `${dayLong(s.start)} · ${dur(played(s))}`) : "–";
+  const c = d.combat || {};
+  document.getElementById("combatTile").hidden = !c.kills_all && !c.deaths_all && !c.downed_all && !c.cta_active;
+  document.getElementById("combatLabel").textContent = (s && s.live ? t("combat.thisSession") : t("combat.lastSession"))
+    + (c.cta_active ? t("combat.cta") : "");
+  document.getElementById("kills").textContent = fmt.format(c.kills || 0);
+  document.getElementById("deaths").textContent = fmt.format(c.deaths || 0);
+  document.getElementById("combatSub").textContent = t("combat.total", {kills: fmt.format(c.kills_all || 0), deaths: fmt.format(c.deaths_all || 0)})
+    + (c.downed ? t("combat.downed", {n: c.downed}) : "");
+  drawGoal(d, s);
+}
+
+// cíl: kolik zbývá a za jak dlouho při tempu aktuálního (nebo posledního) sezení
+const GOAL_MIN_S = 900;  // tempo až po 15 min hraní – na začátku sezení by odhad skákal
+function drawGoal(d, s) {
+  const g = d.goal, card = document.getElementById("goalCard");
+  for (const [id, show] of [["goalBody", g], ["goalLinks", g], ["goalEmpty", !g], ["goalSetLink", !g]])
+    document.getElementById(id).hidden = !show;
+  if (!g) { card.classList.remove("done"); document.getElementById("goalTitle").textContent = t("goal.label"); return; }
+  document.getElementById("goalTitle").textContent = t("goal.label") + (g.name ? `: ${g.name}` : "") + ` · ${fmt.format(g.amount)} aUEC`;
+  const cur = d.current, left = cur == null ? null : g.amount - cur;
+  card.classList.toggle("done", left != null && left <= 0);
+  document.getElementById("goalBar").style.width = cur == null ? "0" : `${Math.max(0, Math.min(100, cur / g.amount * 100))}%`;
+  document.getElementById("goalPct").textContent = cur == null ? "" : `${Math.floor(Math.max(0, cur) / g.amount * 100)} %`;
+  const val = document.getElementById("goalValue"), sub = document.getElementById("goalSub");
+  if (left == null) { val.textContent = "–"; sub.textContent = "–"; return; }
+  if (left <= 0) { val.textContent = t("goal.done"); sub.textContent = t("goal.over", {v: fmt.format(-left)}); return; }
+  val.textContent = t("goal.left", {v: fmt.format(left)});
+  const mode = g.rate || "session";
+  document.querySelectorAll(".goal-rate button").forEach(b => b.classList.toggle("on", b.dataset.rate === mode));
+  let net = 0, secs = 0, which;
+  if (mode === "last3") {  // poslední 3 sezení (min. 10 min) dohromady
+    for (const x of d.sessions.filter(x => played(x) >= 600).slice(0, 3)) { net += x.net; secs += played(x); }
+    which = t("goal.rateLast3");
+  } else if (mode === "hour") {  // posledních 60 min hraní (i přes konec předchozího sezení)
+    ({net, secs} = d.hour_rate || {net: 0, secs: 0});
+    which = t("goal.rateHour");
+  } else {
+    if (s) { net = s.net; secs = played(s); }
+    which = s && s.live ? t("goal.rateThis") : t("goal.rateLast");
+  }
+  if (secs < GOAL_MIN_S) { sub.textContent = t("goal.measuring"); return; }
+  const rate = net / (secs / 3600);
+  if (rate <= 0) { sub.textContent = t("goal.noProgress", {which}); return; }
+  sub.textContent = t("goal.eta", {dur: dur(left / rate * 3600), rate: fmt.format(Math.round(rate)), which});
+}
+
+async function clearGoal() {
+  const g = last && last.goal;
+  if (!confirm(t("goal.confirmDelete", {name: g && g.name ? g.name : t("goal.label")}))) return;
+  await fetch("/api/goal", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({clear: true})});
+  refresh();
+}
+
+async function setGoalRate(rate) {
+  await fetch("/api/goal", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({rate})});
+  refresh();
+}
+
+async function editGoal() {
+  const g = last && last.goal;
+  const name = prompt(t("goal.askName"), g ? g.name : "");
+  if (name === null) return;
+  const raw = prompt(t("goal.askAmount"), g ? String(g.amount) : "");
+  if (raw === null) return;
+  const amount = parseInt(raw.replace(/[\s .,]/g, ""), 10);
+  const body = raw.trim() === "" || amount === 0 ? {clear: true} : {name: name.trim(), amount};
+  if (!body.clear && !(amount > 0)) { alert(t("goal.bad")); return; }
+  await fetch("/api/goal", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  refresh();
+}
+
+// Pronájmy lodí: z Game.log (d.rentals, konec = začátek + délka) + případný ruční odpočet (v prohlížeči).
+// Skryté pronájmy (×) se pamatují v prohlížeči podle id události.
+const RENT_KEY = "rentEnd", RENT_HIDDEN = "rentHidden";
+const rentHidden = () => JSON.parse(localStorage.getItem(RENT_HIDDEN) || "[]");
+function rentLeft(ms) {
+  const m = Math.ceil(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60;
+  return d ? `${d} d ${h} h` : h ? `${h} h ${mm} min` : `${mm} min`;
+}
+function drawRent() {
+  const hidden = rentHidden(), manual = Number(localStorage.getItem(RENT_KEY)) || 0;
+  const items = ((last && last.rentals) || []).filter(r => !hidden.includes(r.id))
+    .map(r => ({id: r.id, ship: r.ship, end: r.end * 1000}));
+  if (manual) items.push({id: "manual", ship: t("rent.manual"), end: manual});
+  items.sort((a, b) => a.end - b.end);
+  document.getElementById("rentEmpty").hidden = items.length > 0;
+  const now = Date.now(), today = new Date().toDateString();
+  document.getElementById("rentList").innerHTML = items.map(r => {
+    const left = r.end - now, e = new Date(r.end);
+    const time = e.toLocaleTimeString(locale(), {hour: "2-digit", minute: "2-digit"});
+    const when = e.toDateString() === today ? time : e.toLocaleDateString(locale(), {day: "numeric", month: "numeric"}) + " " + time;
+    const cls = left < 600e3 ? "over" : left < 3600e3 ? "soon" : "";  // < 10 min červeně, < 1 h oranžově
+    return `<div class="rent-row ${cls}"><span class="rent-ship">${esc(r.ship)}</span>
+      <span class="sub">${t("rent.left")}</span> <span class="value">${left > 0 ? rentLeft(left) : t("rent.over")}</span>
+      <span class="sub">(${t("rent.endAt", {v: when})})</span>
+      <a href="#" class="rent-x" title="${t("rent.hide")}" onclick="hideRent('${r.id}'); return false">×</a></div>`;
+  }).join("");
+}
+function hideRent(id) {
+  if (id === "manual") localStorage.removeItem(RENT_KEY);
+  else localStorage.setItem(RENT_HIDDEN, JSON.stringify([...rentHidden(), Number(id)].slice(-50)));
+  drawRent();
+}
+// „5h 20m“, „2d 3h“, „45m“, „1:30“ (h:mm) nebo jen číslo (hodiny) -> ms; 0 = nerozumím
+function parseDuration(raw) {
+  const s = raw.toLowerCase().replace(",", ".");
+  let ms = 0;
+  for (const [, n, u] of s.matchAll(/(\d+(?:\.\d+)?)\s*(d|h|m)/g))
+    ms += parseFloat(n) * {d: 864e5, h: 36e5, m: 6e4}[u];
+  const hm = s.match(/^\s*(\d+):(\d{1,2})(?::(\d{1,2}))?\s*$/);
+  if (!ms && hm) ms = (+hm[1]) * 36e5 + (+hm[2]) * 6e4 + (+(hm[3] || 0)) * 1e3;
+  if (!ms && /^\s*\d+(?:\.\d+)?\s*$/.test(s)) ms = parseFloat(s) * 36e5;  // jen číslo = hodiny
+  return ms > 0 ? ms : 0;
+}
+function editRent() {
+  const raw = prompt(t("rent.ask"), "");
+  if (raw === null) return;
+  const ms = parseDuration(raw);
+  if (!ms) { alert(t("rent.bad")); return; }
+  localStorage.setItem(RENT_KEY, String(Date.now() + ms));
+  drawRent();
+}
+
+// Zakázky rafinace: hra dobu nezapisuje. Zaplacená zakázka (ledger „Rafinérie: zakázka“) se nabídne
+// jako řádek „zadat dobu“; odpočty drží server (přežijí restart). Po dokončení upozornění v prohlížeči.
+const REF_NOTIFIED = "refNotified";
+async function refPost(body) {
+  await fetch("/api/refinery", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({env: last && last.env, ...body})});
+  refresh();
+}
+function addRefJob(balanceId) {
+  const raw = prompt(t("ref.ask"), "");
+  if (raw === null) return;
+  const ms = parseDuration(raw);
+  if (!ms) { alert(t("rent.bad")); return; }
+  const note = prompt(t("ref.askNote"), "");
+  if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+  refPost({action: "add", seconds: ms / 1000, note: note || "", balance_id: balanceId});
+}
+function drawRef() {
+  const r = (last && last.refinery) || {jobs: [], pending: []};
+  const now = Date.now(), today = new Date().toDateString();
+  const at = ts => {
+    const e = new Date(ts), time = e.toLocaleTimeString(locale(), {hour: "2-digit", minute: "2-digit"});
+    return e.toDateString() === today ? time : e.toLocaleDateString(locale(), {day: "numeric", month: "numeric"}) + " " + time;
+  };
+  const pend = r.pending.map(p => `<div class="rent-row"><span class="rent-ship">${t("ref.new")}</span>
+      <span class="sub">${at(p.ts * 1000)} · −${fmt.format(Math.abs(p.amount))} aUEC</span>
+      <a href="#" onclick="addRefJob(${p.balance_id}); return false">${t("ref.setTime")}</a>
+      <a href="#" class="rent-x" title="${t("ref.skip")}" onclick="refPost({action: 'skip', balance_id: ${p.balance_id}}); return false">×</a></div>`);
+  const notified = JSON.parse(localStorage.getItem(REF_NOTIFIED) || "[]");
+  const jobs = r.jobs.map(j => {
+    const end = j.end * 1000, left = end - now;
+    if (left <= 0 && !notified.includes(j.id)) {
+      notified.push(j.id);
+      if ("Notification" in window && Notification.permission === "granted")
+        new Notification(t("ref.done"), {body: j.note || t("ref.label")});
+    }
+    const cls = left <= 0 ? "done" : left < 600e3 ? "soon" : "";
+    return `<div class="rent-row ${cls}"><span class="rent-ship">${esc(j.note || t("ref.job"))}</span>
+      <span class="sub">${t("rent.left")}</span> <span class="value">${left > 0 ? rentLeft(left) : t("ref.done")}</span>
+      <span class="sub">(${t("ref.endAt", {v: at(end)})})</span>
+      <a href="#" class="rent-x" title="${t("rent.hide")}" onclick="refPost({action: 'hide', id: ${j.id}}); return false">×</a></div>`;
+  });
+  localStorage.setItem(REF_NOTIFIED, JSON.stringify(notified.slice(-50)));
+  document.getElementById("refEmpty").hidden = pend.length + jobs.length > 0;
+  document.getElementById("refList").innerHTML = pend.join("") + jobs.join("");
+}
+
+// Expedice: stopky s pojmenovanými fázemi (drží server, přežijí restart). Fáze trvá do začátku další.
+function expDur(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return `${h}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+async function expPost(body) {
+  const r = await fetch("/api/expedition", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body)});
+  if (!r.ok) alert(t("exp.err"));
+  refresh();
+}
+function expStart(trigger) {
+  const name = prompt(t("exp.askName"), "");
+  if (name === null) return;
+  const phase = prompt(t("exp.askPhase"), t("exp.firstPhase"));
+  if (phase === null) return;
+  expPost({action: "start", name, phase, trigger: trigger || null});
+}
+function expPhase() {
+  const label = prompt(t("exp.askPhase"), "");
+  if (label !== null) expPost({action: "phase", label});
+}
+function expStop() {
+  if (!confirm(t("exp.confirmStop"))) return;
+  const raw = prompt(t("exp.askScu"), "");
+  if (raw === null) return;
+  const m = raw.replace(",", ".").match(/\d+(\.\d+)?/);  // „cca 80“ → 80
+  const scu = m ? parseFloat(m[0]) : NaN;
+  expPost({action: "stop", scu: isNaN(scu) ? null : scu});
+}
+function expTable(e, now) {
+  const end = e.end ? e.end * 1000 : now, total = Math.max(1, end - e.start * 1000);
+  const rows = e.phases.map((p, i) => {
+    const a = p.ts * 1000, b = i + 1 < e.phases.length ? e.phases[i + 1].ts * 1000 : end;
+    const cur = !e.end && i === e.phases.length - 1;
+    return {ts: a, html: `<tr class="${cur ? "cur" : ""}"><td>${i + 1}.</td><td>${esc(p.label || t("exp.phase", {n: i + 1}))}</td>
+      <td class="num">${expDur(b - a)}</td><td class="num sub">${Math.round((b - a) / total * 100)} %</td></tr>`};
+  });
+  // značky z logu (zaplacená rafinace) – bez délky, řadí se podle času mezi fáze
+  for (const m of e.marks || []) {
+    const time = new Date(m.ts * 1000).toLocaleTimeString(locale(), {hour: "2-digit", minute: "2-digit"});
+    rows.push({ts: m.ts * 1000 + 1, html: `<tr class="sub"><td></td><td>⚗ ${t("exp.refMark")} ${time}</td>
+      <td class="num">−${fmt.format(Math.abs(m.amount || 0))}</td><td></td></tr>`});
+  }
+  rows.sort((x, y) => x.ts - y.ts);
+  return `<table>${rows.map(r => r.html).join("")}</table>`;
+}
+function drawExp() {
+  const x = (last && last.expeditions) || {active: null, recent: []}, now = Date.now();
+  const a = x.active;
+  document.getElementById("expActive").innerHTML = a && a.trigger
+    ? `<div class="rent-row"><span class="rent-ship">${esc(a.name || t("exp.label"))}</span>
+        <span class="sub">${t("exp.waiting", {v: t("exp.trig." + a.trigger)})}</span></div>
+       <div><button onclick="expPost({action: 'go'})">${t("exp.goNow")}</button>
+         <button onclick="if (confirm(t('exp.confirmCancel'))) expPost({action: 'hide', id: ${a.id}})">${t("exp.cancel")}</button></div>`
+    : a
+    ? `<div class="rent-row"><span class="rent-ship">${esc(a.name || t("exp.label"))}</span>
+        <span class="value">${expDur(now - a.start * 1000)}</span></div>
+       ${expTable(a, now)}
+       <div><button onclick="expPhase()">${t("exp.next")}</button><button onclick="expStop()">${t("exp.stop")}</button></div>`
+    : `<div><span class="sub">${t("exp.start")}</span>
+        <button onclick="expStart(null)">${t("exp.trig.now")}</button>
+        <button onclick="expStart('hangar')">${t("exp.trig.hangar")}</button></div>`;
+  const rec = x.recent.map(e => {
+    const dur = (e.end - e.start) * 1000;
+    const rate = e.scu ? ` · ${fmt.format(e.scu)} SCU · ${(e.scu / (dur / 36e5)).toFixed(1)} SCU/h` : "";
+    const day = new Date(e.start * 1000).toLocaleDateString(locale(), {day: "numeric", month: "numeric"});
+    return `<details><summary><b>${esc(e.name || t("exp.label"))}</b> <span class="sub">${day}</span> · ${expDur(dur)}${rate}
+      <a href="#" class="rent-x" title="${t("rent.hide")}" onclick="if (confirm(t('exp.confirmHide'))) expPost({action: 'hide', id: ${e.id}}); return false">×</a></summary>
+      ${expTable(e, now)}</details>`;
+  }).join("");
+  const el = document.getElementById("expRecent");
+  if (el.dataset.html !== rec) { el.innerHTML = rec; el.dataset.html = rec; }  // ať se nezavírají rozbalené
+}
+
+// Sbalitelné karty: Cíl / Pronájmy / Rafinérie / Expedice. Když v nich nic neběží, zbude z nich jen tlačítko
+// nahoře; po kliknutí se rozbalí (pamatuje se v prohlížeči), když v nich něco běží, jsou rozbalené vždy.
+const FOLD_KEY = "foldOpen";
+const FOLD = [
+  ["goalCard", "goal.label", d => !!d.goal],
+  ["rentCard", "rent.label", () => document.getElementById("rentEmpty").hidden],  // drawRent skryje „nic neběží“
+  ["refCard", "ref.label", d => !!(d.refinery && (d.refinery.jobs.length || d.refinery.pending.length))],
+  ["expCard", "exp.label", d => !!(d.expeditions && d.expeditions.active)],
+];
+const foldOpen = () => JSON.parse(localStorage.getItem(FOLD_KEY) || "[]");
+function setFold(id, open) {
+  const o = foldOpen().filter(x => x !== id);
+  localStorage.setItem(FOLD_KEY, JSON.stringify(open ? [...o, id] : o));
+  drawFold();
+}
+function drawFold() {
+  if (!last) return;
+  const open = foldOpen(), chips = [];
+  for (const [id, label, active] of FOLD) {
+    const card = document.getElementById(id), on = active(last), show = on || open.includes(id);
+    card.hidden = !show;
+    let f = card.querySelector(".card-head .fold");
+    if (!f) {
+      f = document.createElement("a"); f.href = "#"; f.className = "fold"; f.textContent = "▴";
+      f.onclick = e => { e.preventDefault(); setFold(id, false); };
+      card.querySelector(".card-head").appendChild(f);
+    }
+    f.title = t("fold.hide"); f.hidden = on;  // běžící kartu sbalit nejde
+    if (!show) chips.push(`<button onclick="setFold('${id}', true)">+ ${t(label)}</button>`);
+  }
+  const box = document.getElementById("foldChips"), html = chips.join("");
+  if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
+}
+
+function drawSectionTable(d) {
+  const tb = document.getElementById("secTable");
+  const keys = SECTION_KEYS.filter(k => k !== "all" && (d.sections_all[k] || d.sections_session[k]));
+  const foot = document.getElementById("secTotal");
+  if (!keys.length) { tb.innerHTML = `<tr><td class="l muted" colspan="5">${t("secCard.empty")}</td></tr>`; foot.innerHTML = ""; return; }
+  // Celkem = součet všech sekcí (vč. nezařazených) za celou historii měření
+  const sum = (src, f) => keys.reduce((a, k) => a + ((src[k] || {})[f] || 0), 0);
+  const ses = keys.some(k => d.sections_session[k]), sn = sum(d.sections_session, "net");
+  const ti = sum(d.sections_all, "income"), te = sum(d.sections_all, "expense"), tn = sum(d.sections_all, "net");
+  foot.innerHTML = `<tr class="total"><td class="l">${t("secCard.total")}</td><td class="${ses ? cls(sn) : ""}">${ses ? signed(sn) : "–"}</td>`
+    + `<td class="up">${ti ? "+" + fmt.format(ti) : "–"}</td><td class="down">${te ? "−" + fmt.format(-te) : "–"}</td>`
+    + `<td class="${cls(tn)}">${signed(tn)}</td></tr>`;
+  tb.replaceChildren(...keys.map(k => {
+    const a = d.sections_all[k] || {income: 0, expense: 0, net: 0, count: 0}, s = d.sections_session[k];
+    const tr = document.createElement("tr"); tr.className = "click"; tr.onclick = () => setSection(k);
+    tr.innerHTML = `<td class="l">${esc(secName(k))}${k === "none" && d.unassigned ? `<span class="count">${d.unassigned}</span>` : ""}</td>`
+      + `<td class="${s ? cls(s.net) : ""}">${s ? signed(s.net) : "–"}</td>`
+      + `<td class="up">${a.income ? "+" + fmt.format(a.income) : "–"}</td><td class="down">${a.expense ? "−" + fmt.format(-a.expense) : "–"}</td>`
+      + `<td class="${cls(a.net)}">${signed(a.net)}</td>`;
+    return tr;
+  }));
+}
+
+const SES_PAGE = 3;
+let sesOffset = 0;
+document.getElementById("sPrev").onclick = () => { sesOffset = Math.max(0, sesOffset - SES_PAGE); last && drawSessionTable(last); };
+document.getElementById("sNext").onclick = () => { sesOffset += SES_PAGE; last && drawSessionTable(last); };
+
+/* podíl stylů hry v sezení – jeden proužek, šířka dílu = podíl času */
+function styleBar(parts) {
+  const total = (parts || []).reduce((a, p) => a + p[1], 0);
+  if (!total) return "";
+  const col = id => (styleOf(id) || {}).color || "var(--m-default)";
+  const tip = parts.map(p => `${styleName(p[0])} ${Math.round(p[1] / total * 100)} %`).join(" · ");
+  return `<span class="sbar" title="${esc(tip)}">${parts.map(p => `<i style="flex:${p[1]};background:${col(p[0])}"></i>`).join("")}</span>`;
+}
+
+function drawSessionTable(d) {
+  const tb = document.getElementById("sessions");
+  const n = d.sessions.length;
+  if (sesOffset >= n) sesOffset = Math.max(0, Math.floor((n - 1) / SES_PAGE) * SES_PAGE);
+  const rows = d.sessions.slice(sesOffset, sesOffset + SES_PAGE);
+  document.getElementById("sPager").style.display = n > SES_PAGE ? "" : "none";
+  document.getElementById("sInfo").textContent = t("pager.page", {p: Math.floor(sesOffset / SES_PAGE) + 1, pages: Math.max(1, Math.ceil(n / SES_PAGE))});
+  document.getElementById("sPrev").disabled = sesOffset === 0;
+  document.getElementById("sNext").disabled = sesOffset + SES_PAGE >= n;
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="7" class="l muted">${t("sesCard.empty")}</td></tr>`; return; }
+  tb.replaceChildren(...rows.map(s => {
+    const tr = document.createElement("tr"); if (s.live) tr.className = "live";
+    const ph = perHour(s);
+    tr.innerHTML = `<td class="l" data-live="${esc(t("ses.playingNow"))}">${dayLong(s.start)} ${hm(s.start)}${s.wipe ? ' <span class="tag">wipe</span>' : ""}</td><td>${dur(played(s))}</td><td class="l">${styleBar(s.styles)}</td>`
+      + `<td class="up">${s.income ? "+" + fmt.format(s.income) : "–"}</td><td class="down">${s.expense ? "−" + fmt.format(-s.expense) : "–"}</td>`
+      + `<td class="${cls(s.net)}">${signed(s.net)}</td><td class="${cls(ph)}">${ph == null ? "–" : signed(ph)}</td>`;
+    return tr;
+  }));
+}
+
+function drawSectionTabs() {
+  const box = document.getElementById("sections");
+  box.replaceChildren(...SECTION_KEYS.map(k => {
+    const b = document.createElement("button");
+    b.innerHTML = esc(secName(k)) + (k === "none" && last && last.unassigned ? `<span class="count">${last.unassigned}</span>` : "");
+    b.setAttribute("aria-pressed", k === section); b.onclick = () => setSection(k);
+    return b;
+  }));
+}
+
+function drawEnvs(d) {
+  const list = d.envs.length ? d.envs : [d.env];
+  document.getElementById("envs").replaceChildren(...list.map(e => {
+    const b = document.createElement("button"); b.dataset.env = e; b.textContent = e;
+    b.setAttribute("aria-pressed", e === d.env);
+    if (e === d.live_env) { b.classList.add("live"); b.title = t("env.liveTitle"); }
+    return b;
+  }));
+}
+
+function drawModes(d) {
+  const styles = [{id: "default", name: "Default", color: "#8a8a8a"}, ...(d.styles || [])];
+  document.getElementById("modeBtns").replaceChildren(...styles.map(st => {
+    const b = document.createElement("button"), on = st.id === d.mode;
+    b.dataset.m = st.id; b.textContent = st.name; b.setAttribute("aria-pressed", on);
+    if (st.id !== "default") b.title = t("style.editTitle");
+    if (on) { b.style.background = st.color; b.style.color = inkOn(st.color); }
+    return b;
+  }));
+  document.getElementById("styleAdd").hidden = (d.styles || []).length >= 8;
+  const cur = styleOf(d.mode);
+  document.getElementById("chartCard").style.boxShadow = cur ? `inset 0 3px 0 ${cur.color}` : "";
+  document.getElementById("legend").innerHTML = `<span><i style="background:var(--surface)"></i>Default</span>`
+    + (d.styles || []).map(st => `<span><i style="background:${st.color}${Math.round(tintAlpha() * 255).toString(16).padStart(2, "0")};border-color:${st.color}"></i>${esc(st.name)}</span>`).join("");
+}
+
+function drawBanners(d) {
+  const diag = (d.diag && d.diag.warnings || []).map(w => {
+    const div = document.createElement("div"); div.className = "banner";
+    div.innerHTML = `<div class="msg">⚠ ${esc(w)}</div>`;
+    return div;
+  });
+  const u = d.update || {}, upd = [];
+  // připomínka po patchi hry / nalezená novější verze (na internet se jde jen po kliknutí na „Zkontrolovat“)
+  if (u.newer) {
+    const div = document.createElement("div"); div.className = "banner";
+    div.innerHTML = `<div class="msg">⬆ ${t("upd.newer", {v: esc(u.latest), cur: esc(u.current)})}</div><a class="navlink" href="${esc(u.url)}" target="_blank" rel="noopener">${t("upd.download")}</a>`;
+    upd.push(div);
+  } else if (u.game_updated) {
+    const g = u.game_updated, div = document.createElement("div"); div.className = "banner";
+    div.innerHTML = `<div class="msg">ℹ ${t("upd.gamePatched", {env: esc(g.env), from: esc(g.from), to: esc(g.to)})}</div>`;
+    const b1 = document.createElement("button"); b1.textContent = t("upd.checkNow"); b1.onclick = () => checkUpdate();
+    const b2 = document.createElement("button"); b2.textContent = t("upd.dismiss");
+    b2.onclick = async () => { await post("/api/update", {dismiss: true}); refresh(); };
+    div.append(b1, b2); upd.push(div);
+  }
+  document.getElementById("banners").replaceChildren(...upd, ...diag, ...d.pending_wipes.map(([id, ts, v, diff, wenv]) => {
+    const div = document.createElement("div"); div.className = "banner";
+    div.innerHTML = `<div class="msg">⚠ <b>${esc(wenv)}:</b> ${t("wipe.drop", {from: fmt.format(v - diff), to: fmt.format(v), when: dhm(ts)})} `
+      + `<b>${t("wipe.question")}</b> <span class="muted">${t("wipe.explain")}</span></div>`;
+    const btn = (label, fn) => { const b = document.createElement("button"); b.textContent = label; b.onclick = fn; div.appendChild(b); };
+    const step = wipeStep[id];  // druhý krok po „Ano“: co wipe smazal (stav přežije obnovení stránky každých pár s)
+    if (!step) {
+      btn(t("wipe.yes"), () => { wipeStep[id] = {blueprints: true, cargo: true}; refresh(); });
+      btn(t("wipe.no"), async () => { await post("/api/wipe", {id, wipe: false}); refresh(); loadHistory(); });
+      return div;
+    }
+    const opts = document.createElement("span"); opts.className = "wipe-opts";
+    opts.innerHTML = `<b>${t("wipe.what")}</b> `
+      + ["blueprints", "cargo"].map(k => `<label><input type="checkbox" data-k="${k}"${step[k] ? " checked" : ""}> ${t("wipe.scope." + k)}</label>`).join(" ");
+    opts.querySelectorAll("input").forEach(c => c.onchange = () => { step[c.dataset.k] = c.checked; });
+    div.appendChild(opts);
+    btn(t("wipe.confirm"), async () => { await post("/api/wipe", {id, wipe: true, ...step}); delete wipeStep[id]; refresh(); loadHistory(); });
+    btn(t("wipe.back"), () => { delete wipeStep[id]; refresh(); });
+    return div;
+  }));
+}
+
+/* heslo telemetrie (hra 5.0+): pruh se přestaví jen při změně stavu, ať refresh nesmaže rozepsané heslo */
+let authKey = null;
+function drawAuth(d) {
+  const box = document.getElementById("authBanner"), a = d.telemetry_auth || {};
+  const fresh = d.last_frame && d.now - d.last_frame < 5;
+  const state = fresh ? null : ["missing", "wrong", "no_pass"].includes(a.state) ? a.state
+    : (d.game_no_telemetry && !a.state ? "off" : null);
+  const key = state && `${state}|${LANG}|${a.saved}`;
+  if (key === authKey) return;
+  authKey = key;
+  if (!state) { box.replaceChildren(); return; }
+  const env = esc(a.game || d.game_no_telemetry || "");
+  const msg = {off: "auth.off", missing: "auth.missing", wrong: "auth.wrong", no_pass: "auth.noPass"}[state];
+  const div = document.createElement("div"); div.className = "banner";
+  div.innerHTML = `<div class="msg">⚠ ${t(msg, {env, path: t("auth.path")})}`
+    + `<br><span class="muted small">${t("auth.note")}</span></div>`
+    + `<span class="auth-form"><input type="password" autocomplete="off" spellcheck="false" maxlength="128" placeholder="${esc(t("auth.placeholder"))}">`
+    + `<label><input type="checkbox"> ${t("auth.show")}</label><button>${t("auth.save")}</button>`
+    + (a.saved ? `<button data-clear>${t("auth.clear")}</button>` : "") + `<span class="small"></span></span>`;
+  const inp = div.querySelector("input[type=password]"), info = div.querySelector(".auth-form .small");
+  div.querySelector("input[type=checkbox]").onchange = e => { inp.type = e.target.checked ? "text" : "password"; };
+  const save = async () => {
+    const r = await post("/api/telemetry-passphrase", {passphrase: inp.value.trim()});
+    info.textContent = r.ok ? t("auth.saved") : t("auth.invalid");
+    if (r.ok) { inp.value = ""; authKey = "saving"; }  // další refresh pruh přestaví podle nového stavu
+  };
+  div.querySelector("button:not([data-clear])").onclick = save;
+  inp.onkeydown = e => { if (e.key === "Enter") save(); };
+  const clr = div.querySelector("button[data-clear]");
+  if (clr) clr.onclick = async () => { await post("/api/telemetry-passphrase", {clear: true}); authKey = null; refresh(); };
+  box.replaceChildren(div);
+}
+
+/* kontrola aktualizace – jen na kliknutí (dotaz na GitHub), výsledek ukáže patička a pruh */
+let updState = null;  // výsledek poslední kontroly v této stránce (text na tlačítku)
+async function checkUpdate() {
+  const b = document.getElementById("updBtn");
+  b.disabled = true; b.textContent = t("upd.checking");
+  const r = await (await post("/api/update", {check: true})).json();
+  updState = r.error ? "error" : r.newer ? "new" : "latest";
+  b.disabled = false;
+  refresh();
+}
+function drawUpdBtn(u) {
+  const b = document.getElementById("updBtn");
+  if (b.disabled) return;
+  // výsledek si pamatuje aplikace (vydrží obnovení stránky); u „nejnovější“ datum kontroly, ať je vidět, jak je starý
+  const st = u.newer ? "new" : updState === "error" ? "error" : u.checked && u.latest ? "latest" : updState;
+  const when = u.checked ? new Date(u.checked * 1000).toLocaleDateString(locale(), {day: "numeric", month: "numeric"}) : "";
+  b.textContent = st === "new" ? t("upd.btnNew", {v: u.latest}) : st === "latest" ? t("upd.btnLatest", {d: when})
+    : st === "error" ? t("upd.btnError") : t("upd.btn");
+  b.classList.toggle("new", st === "new");
+  b.onclick = st === "new" ? () => window.open(u.url, "_blank", "noopener") : () => checkUpdate();
+}
+
+const wipeStep = {};  // id podezřelého wipu -> {blueprints, cargo} během potvrzování
+
+function drawStatus(d) {
+  document.getElementById("appVer").textContent = d.update ? "v" + d.update.current : "";
+  if (d.update) drawUpdBtn(d.update);
+  const dot = document.getElementById("dot"), st = document.getElementById("status");
+  const fresh = d.last_frame && d.now - d.last_frame < 5;
+  dot.className = "dot " + (fresh ? "ok" : d.status === "připojování" ? "wait" : "err");
+  const au = d.telemetry_auth || {};  // hra běží, jen heslo chybí / nesedí -> taky „běží, ale telemetrie nedostupná“
+  const gnt = !fresh && (d.game_no_telemetry || (["missing", "wrong", "no_pass", "throttled"].includes(au.state) && au.game));
+  st.textContent = fresh ? t("status.connected", {env: d.live_env})
+    : gnt ? t("status.noTelemetry", {env: gnt}) : t("status.notRunning");
+  if (gnt) dot.className = "dot wait";
+  const g = d.diag || {}, sch = g.schema, log = g.log;
+  const tip = [];
+  if (gnt) tip.push(t("status.tip.gnt1"), t("status.tip.gnt2"), t("status.tip.gnt3"), t("status.tip.gnt4"), t("status.tip.gnt5"));
+  if (fresh && sch) tip.push(t("status.tip.schema", {s: {ok: t("schema.ok"), renamed: t("schema.renamed"), broken: t("schema.broken"), unknown: t("schema.unknown")}[sch.status]}));
+  if (fresh && log && log.file) tip.push(t("status.tip.log", {lines: fmt.format(log.lines), events: fmt.format(log.events)}),
+    ...log.sources.filter(s => s.seen).map(s => `  ${s.label}: ${s.parsed}/${s.seen}`));
+  tip.push(...(g.info || []), ...(g.warnings || []).map(w => "⚠ " + w));
+  st.parentElement.title = tip.join("\n");
+  if (fresh && g.warnings && g.warnings.length) st.textContent += t("status.mismatch", {n: g.warnings.length});
+}
+
+/* ---------------- historie ---------------- */
+function periodSince() {
+  const now = Date.now() / 1000;
+  if (period === "7d") return now - 7 * 86400;
+  if (period === "30d") return now - 30 * 86400;
+  if (period === "session" && last) { const s = last.sessions.find(x => x.live) || last.sessions[0]; return s ? s.start : 0; }
+  return 0;
+}
+
+async function loadHistory() {
+  if (editing) return;  // nepřepisovat rozpracovanou úpravu
+  const q = new URLSearchParams({section, since: periodSince(), limit: PAGE, offset});
+  if (env || last) q.set("env", env || last.env);
+  const data = await (await fetch(`/api/ledger?${q}`)).json();
+  hist = data;
+  drawHistory(data);
+}
+
+function evDetail(r) {
+  const e = r.events;
+  if (!e.length) return "";
+  const shops = [...new Set(e.map(x => x.kiosk_name || (x.shop || "").replace(/^SCShop_/, "").replace(/_/g, " ")).filter(Boolean))];
+  return shops.length ? `<span class="small"> · ${esc(shops.join(", "))}</span>` : "";
+}
+
+function catCell(r) {
+  if (r.kind === "sync") return `<span class="muted" title="${esc(t("cat.syncTitle"))}">${t("cat.sync")}</span>`;
+  if (r.kind === "wipe") return `<span class="tag">wipe</span>`;
+  if (r.kind.startsWith("wipe?")) return `<span class="tag" style="border-color:var(--warn-line)">wipe?</span>`;
+  if (!r.category) return `<span class="tag" style="border-color:var(--warn-line)">${t("cat.unassigned")}</span>`;
+  const src = {log: t("src.log"), derived: t("src.derived"), manual: t("src.manual")}[r.source] || "";
+  return `<span class="tag">${esc(secName(r.category))}</span><span class="src">${src}</span>`;
+}
+
+function tddCells(r) {
+  const e = r.events.find(x => x.type === "tdd_buy" || x.type === "tdd_sell");
+  if (!e) return `<td class="l" colspan="5">${esc(r.label || "")}</td>`;
+  const name = e.name ? esc(e.name) : `<span class="muted">${esc(e.item.slice(0, 8))}…</span>`;
+  const kiosk = e.kiosk_name ? esc(e.kiosk_name) : `<span class="muted">kiosk ${esc(e.kiosk || "?")}</span>`;
+  return `<td class="l"><span class="linkish" data-name="${esc(e.item)}" title="${esc(t("name.commodityTitle"))}">${name}</span></td>`
+    + `<td class="l">${e.type === "tdd_buy" ? t("type.buy") : t("type.sell")}</td><td>${e.qty ? fmt.format(e.qty) : "–"}</td>`
+    + `<td>${e.qty ? fmt.format(Math.round(e.amount / e.qty)) : "–"}</td>`
+    + `<td class="l"><span class="linkish" data-name="kiosk:${esc(e.kiosk)}" title="${esc(t("name.terminalTitle"))}">${kiosk}</span></td>`;
+}
+
+function drawHistory(data) {
+  const tbl = document.getElementById("hist");
+  const tdd = section === "tdd";
+  const head = tdd
+    ? `<tr><th class="l">${t("th.time")}</th><th class="l">${t("th.commodity")}</th><th class="l">${t("th.type")}</th><th>SCU</th><th>aUEC/SCU</th><th class="l">${t("th.terminal")}</th><th>${t("th.amount")}</th><th></th></tr>`
+    : `<tr><th class="l">${t("th.time")}</th><th class="l">${t("th.desc")}</th><th class="l">${t("th.section")}</th><th>${t("th.amount")}</th><th>${t("th.balance")}</th><th></th></tr>`;
+  const ncol = tdd ? 8 : 6;
+  let body = "";
+  if (!data.rows.length) body = `<tr><td class="l muted" colspan="${ncol}">${t("hist.empty")}</td></tr>`;
+  for (const r of data.rows) {
+    const amount = `<td class="${r.kind === "tx" ? cls(r.diff) : "muted"}">${r.diff ? signed(r.diff) : "–"}</td>`;
+    const editBtn = r.kind === "tx" ? `<button class="btn" data-edit="${r.id}" title="${esc(t("hist.edit"))}">✎</button>` : "";
+    const note = r.note ? `<span class="small"> · 📝 ${esc(r.note)}</span>` : "";
+    if (tdd) {
+      body += `<tr><td class="l">${dhm(r.ts)}</td>${tddCells(r)}${amount}<td>${editBtn}</td></tr>`;
+    } else {
+      const label = r.label ? esc(r.label) : (r.kind === "tx" ? `<span class="muted">—</span>` : "");
+      body += `<tr><td class="l">${dhm(r.ts)}</td><td class="l">${label}${evDetail(r)}${note}</td><td class="l">${catCell(r)}</td>${amount}<td>${fmt.format(r.value)}</td><td>${editBtn}</td></tr>`;
+    }
+    if (editing === r.id) body += editRow(r, ncol);
+  }
+  tbl.className = tdd ? "tdd" : "gen";
+  tbl.innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
+  const pages = Math.max(1, Math.ceil(data.total / PAGE)), page = Math.floor(offset / PAGE) + 1;
+  document.getElementById("pinfo").textContent = `${tn("hist.records", data.total)} · ${t("pager.page", {p: page, pages})}`;
+  document.getElementById("prev").disabled = offset === 0;
+  document.getElementById("next").disabled = offset + PAGE >= data.total;
+
+  tbl.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { editing = +b.dataset.edit; drawHistory(data); });
+  tbl.querySelectorAll("[data-name]").forEach(s => s.onclick = async () => {
+    const key = s.dataset.name;
+    const name = prompt(key.startsWith("kiosk:") ? t("prompt.terminal") : t("prompt.commodity"), s.textContent.trim().replace(/…$/, ""));
+    if (name != null) { await post("/api/name", {key, name}); loadHistory(); }
+  });
+  const f = tbl.querySelector("form");
+  if (f) {
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      const fd = new FormData(f);
+      await post("/api/tx", {id: editing, category: fd.get("category") || null, label: fd.get("label") || null, note: fd.get("note") || null});
+      editing = null; refresh(); loadHistory();
+    };
+    f.querySelector("[data-cancel]").onclick = () => { editing = null; loadHistory(); };
+    f.querySelector("select").focus();
+  }
+}
+
+function editRow(r, ncol) {
+  const opts = [["auto", t("edit.auto")], ...SECTION_KEYS.filter(k => !["all", "none"].includes(k)).map(k => [k, secName(k)])]
+    .map(([k, n]) => `<option value="${k}" ${r.category === k ? "selected" : ""}>${esc(n)}</option>`).join("");
+  return `<tr class="edit"><td colspan="${ncol}"><form>
+      <b>${signed(r.diff)} aUEC</b>
+      <select name="category">${opts}</select>
+      <input name="label" placeholder="${esc(t("edit.labelPh"))}" value="${esc(r.label || "")}">
+      <input name="note" placeholder="${esc(t("edit.notePh"))}" value="${esc(r.note || "")}">
+      <button class="btn" type="submit" style="border-color:var(--axis)">${t("edit.save")}</button>
+      <button class="btn" type="button" data-cancel>${t("edit.cancel")}</button>
+    </form></td></tr>`;
+}
+
+/* ---------------- obnovování ---------------- */
+async function refresh() {
+  try {
+    const q = new URLSearchParams({range}); if (env) q.set("env", env);
+    const d = await (await fetch(`/api/state?${q}`)).json();
+    last = d;
+    const langChanged = syncLang(d.lang);  // změna jazyka z tray menu
+    render(d);
+    if (langChanged && hist && !editing) drawHistory(hist);
+  } catch (e) {
+    document.getElementById("status").textContent = t("status.appDown");
+    document.getElementById("dot").className = "dot err";
+  }
+}
+function render(d) {
+  drawEnvs(d); drawModes(d); drawAuth(d); drawBanners(d); drawStatus(d); drawTiles(d);
+  drawChart(d); drawSectionTable(d); drawSessionTable(d); drawSectionTabs(); drawRent(); drawRef(); drawExp(); drawFold();
+}
+/* volá i18n.js po přepnutí jazyka – překreslit z posledních dat */
+function onLangChange() {
+  if (last) render(last); else drawSectionTabs();
+  if (hist && !editing) { drawHistory(hist); loadHistory(); }  // popisky překládá server -> načíst znovu
+  window.dispatchEvent(new Event("resize"));
+}
+window.addEventListener("resize", () => last && drawChart(last));
+if (location.hash.slice(1) && SECTION_KEYS.includes(location.hash.slice(1))) section = location.hash.slice(1);
+refresh().then(loadHistory);
+setInterval(refresh, 2000);
+setInterval(loadHistory, 5000);
+setInterval(drawRent, 15000);
+setInterval(() => last && last.expeditions && last.expeditions.active && drawExp(), 1000);
+drawRent();
+</script>
+</body>
+</html>
